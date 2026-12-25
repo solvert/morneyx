@@ -319,21 +319,8 @@ jobs:
           path: build/desktop/Mornye-linux-${{ matrix.flutter_arch }}.zip
 
   build-windows:
-    name: Windows app (${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: x64
-            runner: windows-2022
-            rust_target: x86_64-pc-windows-msvc
-          - arch: arm64
-            runner: windows-11-arm
-            rust_target: aarch64-pc-windows-msvc
-    # Informational until the Windows build is proven in CI. Remove this once
-    # a run of this job is green.
-    continue-on-error: true
+    name: Windows app (x64)
+    runs-on: windows-2022
     defaults:
       run:
         shell: pwsh
@@ -348,7 +335,7 @@ jobs:
         working-directory: rust_backend
         run: |
           rustup show
-          rustup target add ${{ matrix.rust_target }}
+          rustup target add x86_64-pc-windows-msvc
 
       - name: Cache Cargo registry and build output
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -358,22 +345,22 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             rust_backend/target
-          key: cargo-${{ runner.os }}-${{ matrix.arch }}-desktop-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-${{ hashFiles('rust_backend/Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-${{ matrix.arch }}-desktop-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-
+          key: cargo-${{ runner.os }}-x64-desktop-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-${{ hashFiles('rust_backend/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-x64-desktop-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-
 
       # Runs the Windows-only extension sandbox and junction tests.
       - name: Test Rust core and extensions
         working-directory: rust_backend
-        run: cargo test -p mornye-extensions -p mornye-core --target ${{ matrix.rust_target }}
+        run: cargo test -p mornye-extensions -p mornye-core --target x86_64-pc-windows-msvc
 
       - name: Build Rust desktop library
-        run: ./scripts/build_rust_backend_windows.ps1 -Target ${{ matrix.rust_target }}
+        run: ./scripts/build_rust_backend_windows.ps1 -Target x86_64-pc-windows-msvc
 
       # Git Bash provides curl and sha256sum, and PowerShell unzips, for the
       # fetch script.
       - name: Fetch LGPL FFmpeg
         shell: bash
-        run: bash scripts/fetch_desktop_ffmpeg.sh windows-${{ matrix.arch }}
+        run: bash scripts/fetch_desktop_ffmpeg.sh windows-x64
 
       # A version file pins a newer stable-branch engine only while the pinned
       # SDK lacks a desktop fix; otherwise Flutter uses its own engine.
@@ -396,8 +383,8 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~\AppData\Local\Pub\Cache
-          key: pub-${{ runner.os }}-${{ matrix.arch }}-${{ hashFiles('pubspec.lock') }}
-          restore-keys: pub-${{ runner.os }}-${{ matrix.arch }}-
+          key: pub-${{ runner.os }}-x64-${{ hashFiles('pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-x64-
 
       - name: Get Flutter dependencies
         run: |
@@ -423,14 +410,14 @@ jobs:
 
       - name: Verify and package Windows app
         run: |
-          $bundle = 'build\windows\${{ matrix.arch }}\runner\Release'
-          ./scripts/check_windows_bundle.ps1 -BundleDir $bundle -Arch ${{ matrix.arch }}
+          $bundle = 'build\windows\x64\runner\Release'
+          ./scripts/check_windows_bundle.ps1 -BundleDir $bundle -Arch x64
           New-Item -ItemType Directory -Force build\desktop | Out-Null
-          Compress-Archive -Path "$bundle\*" -DestinationPath build\desktop\Mornye-windows-${{ matrix.arch }}.zip -Force
+          Compress-Archive -Path "$bundle\*" -DestinationPath build\desktop\Mornye-windows-x64.zip -Force
 
       - name: Upload Windows app artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: desktop-windows-${{ matrix.arch }}
+          name: desktop-windows-x64
           if-no-files-found: error
-          path: build/desktop/Mornye-windows-${{ matrix.arch }}.zip
+          path: build/desktop/Mornye-windows-x64.zip
